@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KS Group Factory</title>
+<meta name="claude:search" content="Website for a furniture factory with a showroom. Visitors browse tables, chairs, sofas, storage and lighting that line up on a white studio floor and step forward when chosen, change finishes and sizes, and build a quote request. Clean white catalogue look with a green logo, like a premium furniture shop.">
+<meta name="description" content="KS Group Factory makes tables, chairs, sofas and storage in Prizren, Kosovo. Visit the showroom or request a quote.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header class="nav" id="nav">
+  <a class="logo" href="#top" aria-label="KS Group Factory, home">
+    <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 38V4h7v18l9-8v8l9-8v8l9-8v8l9-8v8l9-8v24Z" fill="var(--green)"/></svg>
+    <span><b>ks group</b><small>factory</small></span>
+  </a>
+  <nav class="links" aria-label="Main">
+    <a href="#collection">Collection</a>
+    <a href="#studio">Pieces</a>
+    <a href="#projects">Projects</a>
+    <a href="#showroom">Showroom</a>
+  </nav>
+  <button class="quote-btn" id="quoteOpen" type="button">Quote <span class="count" id="qCount">0</span></button>
+</header>
+
+<main>
+  <!-- HERO: the line-up -->
+  <section class="hero" id="top" aria-label="Featured pieces">
+    <div class="hero-head">
+      <h1>Try the room.</h1>
+      <p>Furniture made in our factory in Prizren. Pick a piece, choose a finish, and we'll build it for your home, café or hotel.</p>
+    </div>
+    <div class="stage" id="stage" tabindex="0" aria-roledescription="carousel" aria-label="Pieces line-up. Use left and right arrow keys.">
+      <div class="floor" aria-hidden="true"></div>
+    </div>
+    <div class="stage-ctrl">
+      <button class="round" id="prev" type="button" aria-label="Previous piece">&#8592;</button>
+      <div class="dots" id="dots" role="tablist" aria-label="Choose a piece"></div>
+      <button class="round" id="next" type="button" aria-label="Next piece">&#8594;</button>
+    </div>
+    <aside class="panel" aria-live="polite">
+      <div class="thumbs" id="heroThumbs"></div>
+      <div class="pick" id="heroPick"></div>
+    </aside>
+  </section>
+
+  <!-- COLLECTION RAIL -->
+  <section class="band collection" id="collection">
+    <div class="sec-head">
+      <div>
+        <h2>The collection</h2>
+        <p class="note">Pieces are illustrated samples until the factory's product photos are added.</p>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+    </div>
+    <div class="rail-wrap">
+      <div class="rail" id="rail"></div>
+      <div class="rail-ctrl">
+        <button class="round" id="railPrev" type="button" aria-label="Scroll collection left">&#8592;</button>
+        <button class="round" id="railNext" type="button" aria-label="Scroll collection right">&#8594;</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUCT STUDIO -->
+  <section class="band studio" id="studio" aria-label="Piece details">
+    <div class="s-stage">
+      <div class="s-big" id="sBig"></div>
+      <div class="s-ways" id="sWays" role="group" aria-label="Finishes"></div>
+    </div>
+    <div class="s-info" id="sInfo"></div>
+  </section>
+
+  <!-- FLOATING -->
+  <section class="band float" id="float">
+    <div class="float-head">
+      <h2>Made on our own factory floor.</h2>
+      <p>Cut, upholstered and finished in Prizren, then delivered and fitted by our team. Tap a piece to bring it forward.</p>
+    </div>
+    <div class="cloud" id="cloud"></div>
+  </section>
+
+  <!-- PROJECTS -->
+  <section class="band projects" id="projects">
+    <div class="sec-head">
+      <div>
+        <h2>Spaces we've furnished</h2>
+        <p class="note">Project names from our Instagram highlights. Photos coming soon.</p>
+      </div>
+      <a class="text-link" href="https://www.instagram.com/ksgroupi/" target="_blank" rel="noopener">See more on Instagram &#8599;</a>
+    </div>
+    <div class="proj" id="proj"></div>
+    <div class="family">
+      <h3>Also part of KS Group</h3>
+      <a href="https://www.instagram.com/mfartceramic_eu/" target="_blank" rel="noopener"><b>MF Art Ceramic</b><span>Custom ceramics &middot; @mfartceramic_eu</span></a>
+      <a href="https://www.instagram.com/minime_ks/" target="_blank" rel="noopener"><b>MiniMe</b><span>@minime_ks</span></a>
+    </div>
+  </section>
+
+  <!-- SHOWROOM / CONTACT -->
+  <section class="band showroom" id="showroom">
+    <div class="sr-info">
+      <h2>Visit the showroom.</h2>
+      <p>See the finishes, sit in the chairs, and talk to the people who make them.</p>
+      <dl>
+        <div><dt>Address</dt><dd>Ukë Bytyqi p.n.<br>20000 Prizren, Kosovo</dd></div>
+        <div><dt>Phone</dt><dd><a href="tel:+38349502020">+383 49 502 020</a></dd></div>
+        <div><dt>Email</dt><dd><a href="mailto:info@ksgroupi.com">info@ksgroupi.com</a></dd></div>
+        <div><dt>Instagram</dt><dd><a href="https://www.instagram.com/ksgroupi/" target="_blank" rel="noopener">@ksgroupi</a></dd></div>
+      </dl>
+      <a class="pill light" href="https://goo.gl/maps/7Y1bsyUP4fejJs1p7" target="_blank" rel="noopener">Open in Google Maps &#8599;</a>
+    </div>
+    <form class="sr-form" id="contactForm" novalidate>
+      <h3>Send us a message</h3>
+      <label for="cName">Name</label>
+      <input id="cName" name="name" autocomplete="name" required>
+      <label for="cPhone">Phone or email</label>
+      <input id="cPhone" name="contact" autocomplete="email" required>
+      <label for="cMsg">What are you furnishing?</label>
+      <textarea id="cMsg" name="message" rows="4" placeholder="e.g. a café with 12 tables and 40 chairs"></textarea>
+      <button class="pill" type="submit">Send message</button>
+      <p class="form-msg" id="contactMsg" role="status"></p>
+    </form>
+  </section>
+</main>
+
+<footer class="foot">
+  <a class="logo" href="#top" aria-label="Back to top">
+    <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 38V4h7v18l9-8v8l9-8v8l9-8v8l9-8v8l9-8v24Z" fill="var(--green)"/></svg>
+    <span><b>ks group</b><small>factory</small></span>
+  </a>
+  <nav aria-label="Footer">
+    <a href="#collection">Collection</a><a href="#projects">Projects</a><a href="#showroom">Showroom</a>
+    <a href="https://www.instagram.com/ksgroupi/" target="_blank" rel="noopener">Instagram</a>
+  </nav>
+  <p>&copy; <span id="year">2026</span> KS Group Factory &middot; Prizren, Kosovo</p>
+</footer>
+
+<!-- QUOTE DRAWER -->
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-label="Your quote" aria-hidden="true">
+  <div class="d-head">
+    <h2>Your quote</h2>
+    <button class="round" id="quoteClose" type="button" aria-label="Close quote">&#10005;</button>
+  </div>
+  <div class="d-list" id="qList"></div>
+  <form class="d-form" id="quoteForm" novalidate>
+    <label for="qName">Name</label>
+    <input id="qName" autocomplete="name" required>
+    <label for="qContact">Phone or email</label>
+    <input id="qContact" autocomplete="email" required>
+    <label for="qNote">Notes</label>
+    <textarea id="qNote" rows="3" placeholder="Delivery city, deadline, anything else"></textarea>
+    <button class="pill" type="submit">Request quote</button>
+    <p class="form-msg" id="quoteMsg" role="status"></p>
+  </form>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="js/pieces.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
