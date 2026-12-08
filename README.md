@@ -12,15 +12,15 @@ Static website for KS Group Factory (furniture, Prizren). No build step. Host th
 
 Phones and old browsers without WebGL automatically get the flat illustrated version.
 
-## Adding real product photos
-1. Put cut-out photos (PNG with transparent background, square, ~1200px) in `images/`.
-2. In `js/pieces.js`, add `img: 'images/orbit.png'` to that piece.
-The site uses the photo everywhere instead of the drawing. Finish swatches still appear, but only recolour drawings, so add one photo per finish if needed.
+## Products and photos
+Products live in `js/pieces.js`: name, description, sizes, finishes and `photo` (in `images/`, cropped from the Instagram posts).
+Each product also has a 3D model in `js/scene3d.js` (`BUILD`), modelled on its photo. Thumbnails and cut-outs are rendered from those models in the visitor's browser.
+To add a product: add it to `pieces.js`, add a model function with the same id to `BUILD` and `KIND` in `scene3d.js`, and add its notes to `BUILD_NOTES` in `app.js`.
 
 ## Quote and contact forms
 Both open the visitor's email app addressed to info@ksgroupi.com with everything filled in. To receive form submissions without email apps, connect a form service (e.g. Formspree) in `sendMail()` in `js/app.js`.
 
 ## To confirm with the client
-- Product names, sizes, materials and finishes are placeholders.
+- Product names (Classic, Solo, Cono, …) are working names; sizes and the extra finishes beyond the photographed one are placeholders.
 - Project names come from Instagram highlights ("Adler Roll" was cut off there).
 - Opening hours, WhatsApp and an Albanian version can be added.

@@ -1,6 +1,6 @@
-import { supported, createHero, createViewer, setFinish3D } from './scene3d.js';
+import { supported, createHero, createViewer, setFinish3D, snapshot } from './scene3d.js';
 
-const { pieces: P, defs } = window.KS;
+const { pieces: P } = window.KS;
 const N = P.length;
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -8,7 +8,6 @@ const byId = Object.fromEntries(P.map((p) => [p.id, p]));
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const fine = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const has3D = supported();
-document.body.insertAdjacentHTML('afterbegin', defs);
 document.documentElement.classList.add('js');
 if (has3D) document.documentElement.classList.add('three');
 
@@ -21,16 +20,33 @@ const store = {
 };
 let quote = store.get().filter((q) => byId[q.id] && byId[q.id].finishes[q.f] && byId[q.id].sizes[q.s]);
 
-const vars = (p, f) => { const x = p.finishes[f]; return `--a:${x[1]};--b:${x[2]}`; };
-const art = (p, f = fin[p.id], sync = true) => p.img
-  ? `<img src="${p.img}" alt="${p.name} ${p.type}" loading="lazy">`
-  : `<svg viewBox="0 0 400 400" ${sync ? `data-pid="${p.id}"` : ''} style="${vars(p, f)}" role="img" aria-label="${p.name} ${p.type}">${p.draw()}</svg>`;
+// Pictures: real photos, or cut-out renders of the 3D model in any finish (the photo is used without 3D).
+const BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==';
+const snaps = {};
+function want(id, f) {
+  const k = `${id}:${f}`;
+  if (snaps[k] || !has3D) return;
+  snaps[k] = 'pending';
+  snapshot(id, f).then((url) => {
+    snaps[k] = url;
+    $$(`img.cut[data-pid="${id}"][data-f="${f}"]`).forEach((im) => { im.src = url; im.classList.remove('wait'); });
+  });
+}
+const photo = (p) => `<img class="photo" src="${p.photo}" alt="${p.name}, ${p.type}" loading="lazy">`;
+function art(p, f = fin[p.id], sync = true) {
+  if (!has3D) return photo(p);
+  want(p.id, f);
+  const url = snaps[`${p.id}:${f}`], ok = url && url !== 'pending';
+  return `<img class="cut${ok ? '' : ' wait'}" ${sync ? 'data-sync' : ''} data-pid="${p.id}" data-f="${f}" src="${ok ? url : BLANK}" alt="${p.name}, ${p.type}">`;
+}
 const swatches = (p) => `<div class="sw" role="group" aria-label="Finish">${p.finishes.map((x, i) => `<button type="button" data-f="${i}" aria-pressed="${i === fin[p.id]}" aria-label="${x[0]}" title="${x[0]}"><span style="background:linear-gradient(135deg,${x[1]} 55%,${x[2]} 55%)"></span></button>`).join('')}</div>`;
 
 function setFinish(id, f) {
   fin[id] = f;
-  $$(`svg[data-pid="${id}"]`).forEach((s) => s.setAttribute('style', vars(byId[id], f)));
-  if (has3D) setFinish3D(id, f);
+  if (!has3D) return;
+  setFinish3D(id, f); want(id, f);
+  const url = snaps[`${id}:${f}`], ok = url && url !== 'pending';
+  $$(`img.cut[data-sync][data-pid="${id}"]`).forEach((im) => { im.dataset.f = f; if (ok) { im.src = url; im.classList.remove('wait'); } });
 }
 
 const toastEl = $('#toast');
@@ -139,15 +155,16 @@ function renderPick() {
 }
 // Notes shown in "In this piece" (kept in sync with the 3D hotspots).
 const BUILD_NOTES = {
-  orbit: [['Top', 'Oak veneer, oiled'], ['Column', 'Powder-coated steel'], ['Base', 'Low cross base with felt feet']],
-  pillar: [['Top', 'Compact laminate, stain-proof'], ['Column', 'Chrome-plated steel'], ['Base', 'Weighted, won\'t tip']],
-  mesa: [['Top', 'Sintered stone, heat-proof'], ['Base', 'Fluted solid oak drum']],
-  cloud: [['Seat', 'Deep foam cushion'], ['Shell', 'Bouclé over hardwood'], ['Plinth', 'Solid oak']],
-  nova: [['Seat', 'Upholstered, removable cover'], ['Back', 'Curved for support'], ['Legs', 'Solid beech']],
-  rondo: [['Seat', 'Padded, wipe-clean'], ['Footrest', 'Steel ring']],
-  lumi: [['Cushions', 'Feather-wrapped foam'], ['Arms', 'Rounded, soft'], ['Legs', 'Steel']],
-  slab: [['Top', 'Oak veneer'], ['Doors', 'Fluted, push-to-open'], ['Legs', 'Steel']],
-  arc: [['Shade', 'Spun metal'], ['Arc', 'Reaches 120 cm'], ['Base', 'Heavy, marble-look']],
+  classic: [['Top', 'Lacquered, easy to wipe'], ['Column', 'Turned, solid profile'], ['Base', 'Four cast legs, steady on any floor']],
+  solo: [['Top', 'Thin compact top'], ['Column', 'Steel, one straight line'], ['Base', 'Flat disc, no legs in the way']],
+  cono: [['Top', 'Square, softened corners'], ['Base', 'Grooved, tapered cone']],
+  arco: [['Seat', 'Padded, wipe-clean'], ['Back', 'Curved, wraps around you'], ['Armrests', 'Solid wood, brass joints'], ['Footrest', 'Steel bar on the tall version']],
+  perla: [['Top', 'Solid wood, round'], ['Column', 'Turned wooden spheres'], ['Base', 'Solid dome']],
+  aurum: [['Top', 'Brushed gold finish'], ['Column', 'Three slim black rods'], ['Base', 'Square black metal plate']],
+  roca: [['Top', 'Soft-cornered stone top'], ['Base', 'Rounded, pill-shaped block']],
+  plisse: [['Top', 'Solid oak, round'], ['Base', 'Pleated, flares at the floor']],
+  tropik: [['Back', 'Printed fabric, open shape'], ['Seat', 'Upholstered, firm'], ['Legs', 'Beech with brass caps']],
+  nordi: [['Back', 'Patterned fabric'], ['Seat', 'Blue-grey textile'], ['Frame', 'Solid wood, walnut colour']],
 };
 
 function go(i) {
@@ -189,7 +206,7 @@ const cats = ['All', ...new Set(P.map((p) => p.cat))];
 let cat = 'All';
 const rail = $('#rail');
 $('#chips').innerHTML = cats.map((c) => `<button type="button" data-c="${c}" aria-pressed="${c === cat}">${c}</button>`).join('');
-rail.innerHTML = P.map((p, i) => `<button class="card" type="button" data-id="${p.id}" data-cat="${p.cat}" data-cursor="View" style="--sw:${i % 2 ? -1 : 1}"><i class="hook" aria-hidden="true"></i><div class="ph">${art(p)}</div><b>${p.name}</b><span>${p.type}</span></button>`).join('');
+rail.innerHTML = P.map((p, i) => `<button class="card" type="button" data-id="${p.id}" data-cat="${p.cat}" data-cursor="View" style="--sw:${i % 2 ? -1 : 1}"><i class="hook" aria-hidden="true"></i><div class="ph">${photo(p)}</div><b>${p.name}</b><span>${p.type}</span></button>`).join('');
 $('#chips').onclick = (e) => {
   const b = e.target.closest('button'); if (!b) return;
   cat = b.dataset.c;
@@ -229,13 +246,13 @@ if (has3D) {
 function renderStudio(anim) {
   const p = byId[sid], f = fin[p.id], z = size[p.id];
   const big = $('#sBig');
+  $('#sPhoto').innerHTML = photo(p);
   if (viewer) viewer.show(p.id, f, p.sizes[z][1]);
-  else {
-    big.innerHTML = art(p, f, false);
-    const g = big.firstElementChild; g.style.transform = `scale(${p.sizes[z][1]})`; g.style.transformOrigin = '50% 93%';
-    if (anim) { big.classList.remove('swap'); void big.offsetWidth; big.classList.add('swap'); }
-  }
-  $('#sWays').innerHTML = p.finishes.map((x, i) => `<button type="button" data-f="${i}" aria-pressed="${i === f}" aria-label="${x[0]}" title="${x[0]}">${art(p, i, false)}</button>`).join('');
+  else big.classList.add('photo-on');
+  if (anim && !viewer) { big.classList.remove('swap'); void big.offsetWidth; big.classList.add('swap'); }
+  const on = big.classList.contains('photo-on');
+  $('#sWays').innerHTML = `<button type="button" data-photo aria-pressed="${on}" aria-label="Photo" title="Photo">${photo(p)}<span>Photo</span></button>`
+    + (viewer ? p.finishes.map((x, i) => `<button type="button" data-f="${i}" aria-pressed="${!on && i === f}" aria-label="${x[0]} in 3D" title="${x[0]}">${art(p, i, false)}<span>${x[0]}</span></button>`).join('') : '');
   $('#sInfo').innerHTML = `
     <span class="type">${p.type} &middot; ${p.cat}</span>
     <h2 class="blurin">${p.name}</h2>
@@ -247,7 +264,7 @@ function renderStudio(anim) {
       <button class="pill add" type="button" data-add><span>Add to quote</span></button>
     </div>
     <dl class="specs">
-      <div><dt>Size</dt><dd>${p.dims}</dd></div>
+      <div><dt>Size</dt><dd>${p.sizes[z][0]}${p.sizes.length > 1 ? ` · also ${p.sizes.filter((x, i) => i !== z).map((x) => x[0]).join(", ")}` : ""} · custom sizes on request</dd></div>
       <div><dt>Materials</dt><dd>${p.mat}</dd></div>
       <div><dt>Made in</dt><dd>Prizren, Kosovo &middot; made to order</dd></div>
       <div><dt>Price</dt><dd>On request. Trade and project pricing available.</dd></div>
@@ -255,11 +272,14 @@ function renderStudio(anim) {
 }
 function openStudio(id, instant) {
   if (sid !== id) sQty = 1;
+  if (viewer) $('#sBig').classList.remove('photo-on');
   sid = id; renderStudio();
   $('#studio').scrollIntoView({ behavior: reduce || instant ? 'auto' : 'smooth' });
 }
 const studioClick = (e) => {
   const p = byId[sid];
+  if (e.target.closest('[data-photo]')) { $('#sBig').classList.add('photo-on'); renderStudio(); return; }
+  if (viewer && e.target.closest('#sWays [data-f]')) $('#sBig').classList.remove('photo-on');
   const f = e.target.closest('[data-f]');
   if (f) { setFinish(p.id, +f.dataset.f); renderStudio(true); if (P[cur].id === p.id) renderPick(); return; }
   const s = e.target.closest('[data-s]');
@@ -316,13 +336,13 @@ if (!reduce) setInterval(() => {
 
 /* ---------- projects ---------- */
 const PROJ = [
-  ['Lartesia', 'Interior fit-out', ['lumi', 'arc'], '#efe9df'],
-  ['Suharek', 'Interior fit-out', ['orbit', 'nova'], '#e3e9de'],
-  ['Pharmacy', 'Commercial interior', ['slab', 'rondo'], '#e4ebee'],
-  ['Biblioteka', 'Library interior', ['mesa', 'cloud'], '#efe5da'],
-  ['ALT', 'Interior fit-out', ['pillar', 'nova'], '#ecebe6'],
-  ['Hotel', 'Hospitality', ['cloud', 'mesa'], '#e8e2ea'],
-  ['Adler Roll', 'Interior fit-out', ['nova', 'pillar'], '#e1e7e1'],
+  ['Lartesia', 'Interior fit-out', ['nordi', 'perla'], '#efe9df'],
+  ['Suharek', 'Interior fit-out', ['classic', 'arco'], '#e3e9de'],
+  ['Pharmacy', 'Commercial interior', ['roca', 'cono'], '#e4ebee'],
+  ['Biblioteka', 'Library interior', ['plisse', 'nordi'], '#efe5da'],
+  ['ALT', 'Interior fit-out', ['aurum', 'arco'], '#ecebe6'],
+  ['Hotel', 'Hospitality', ['tropik', 'solo'], '#e8e2ea'],
+  ['Adler Roll', 'Interior fit-out', ['solo', 'tropik'], '#e1e7e1'],
 ];
 $('#proj').innerHTML = PROJ.map(([n, k, ids, c]) => `<article class="tile reveal" style="--c:${c}"><div class="pair">${ids.map((id) => art(byId[id])).join('')}</div><div><b>${n}</b><span>${k}</span></div></article>`).join('');
 

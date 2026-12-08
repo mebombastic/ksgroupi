@@ -35,52 +35,71 @@ const TEX = {
       g.stroke();
     }
   }),
-  boucle: () => canvasTex((g, s) => {
-    g.fillStyle = '#e8e8e8'; g.fillRect(0, 0, s, s);
-    for (let i = 0; i < 2200; i++) {
-      const v = 200 + rnd() * 55 | 0; g.fillStyle = `rgb(${v},${v},${v})`;
-      g.beginPath(); g.arc(rnd() * s, rnd() * s, 1.5 + rnd() * 2.5, 0, 7); g.fill();
-    }
-  }, 256, 3),
-  marble: () => canvasTex((g, s) => {
+  stone: () => canvasTex((g, s) => {
     g.fillStyle = '#fff'; g.fillRect(0, 0, s, s);
-    for (let i = 0; i < 14; i++) {
-      g.strokeStyle = `rgba(60,60,60,${0.05 + rnd() * 0.12})`; g.lineWidth = 0.6 + rnd() * 1.6;
-      g.beginPath(); let x = rnd() * s, y = 0; g.moveTo(x, y);
-      while (y < s) { x += (rnd() - 0.5) * 30; y += 12 + rnd() * 18; g.lineTo(x, y); }
-      g.stroke();
+    for (let i = 0; i < 160; i++) {
+      g.fillStyle = `rgba(120,100,70,${0.03 + rnd() * 0.06})`;
+      g.fillRect(0, rnd() * s, s, 0.5 + rnd() * 3);
     }
+    for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(90,70,40,${0.08 + rnd() * 0.12})`; g.fillRect(rnd() * s, rnd() * s, 1 + rnd() * 4, 1 + rnd()); }
   }, 512),
+  print: () => canvasTex((g, s) => {
+    g.fillStyle = '#efe9da'; g.fillRect(0, 0, s, s);
+    const cols = ['#1f4d9a', '#2b7fa8', '#38a3a5', '#1d6f8c', '#6fc0c7', '#173d7a'];
+    for (let i = 0; i < 70; i++) {
+      const x = rnd() * s, y = rnd() * s, l = 30 + rnd() * 50, a = rnd() * Math.PI * 2;
+      g.save(); g.translate(x, y); g.rotate(a);
+      g.fillStyle = cols[(rnd() * cols.length) | 0];
+      g.beginPath(); g.ellipse(0, 0, l, l * 0.32, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.5;
+      g.beginPath(); g.moveTo(-l, 0); g.lineTo(l, 0);
+      for (let k = -l + 8; k < l; k += 9) { g.moveTo(k, 0); g.lineTo(k + 6, -l * 0.26); g.moveTo(k, 0); g.lineTo(k + 6, l * 0.26); }
+      g.stroke(); g.restore();
+    }
+  }, 512, 1),
+  hound: () => canvasTex((g, s) => {
+    const rows = ['11110001', '11110010', '11110100', '11111000', '00011111', '00101111', '01001111', '10001111'], c = s / 32;
+    g.fillStyle = '#ece6da'; g.fillRect(0, 0, s, s); g.fillStyle = '#56687a';
+    for (let ty = 0; ty < 4; ty++) for (let tx = 0; tx < 4; tx++) rows.forEach((r, y) => [...r].forEach((b, x) => { if (b === '1') g.fillRect((tx * 8 + x) * c, (ty * 8 + y) * c, c + 0.5, c + 0.5); }));
+  }, 256, 3),
 };
 const texCache = {};
 const tex = (k) => (texCache[k] ||= TEX[k]());
 
-/* ---------- materials: each piece has a main (a) and a frame (b) material ---------- */
+/* ---------- materials: main (a), frame (b), optional third (c); tex = which one takes a finish texture ---------- */
 const KIND = {
-  orbit: ['wood', 'metal'], pillar: ['solid', 'metal'], mesa: ['stone', 'wood'], cloud: ['boucle', 'wood'],
-  nova: ['fabric', 'wood'], rondo: ['leather', 'metal'], lumi: ['fabric', 'metal'], slab: ['wood', 'metal'], arc: ['shade', 'metal'],
+  classic: { a: 'solid', b: 'metal' }, solo: { a: 'solid', b: 'metal' }, cono: { a: 'stone', b: 'stone' },
+  arco: { a: 'leather', b: 'metal' }, perla: { a: 'wood', b: 'wood' }, aurum: { a: 'metal', b: 'metal' },
+  roca: { a: 'stone', b: 'stone' }, plisse: { a: 'wood', b: 'wood' },
+  tropik: { a: 'fabric', b: 'wood', c: 'fabric', tex: 'a' }, nordi: { a: 'fabric', b: 'wood', c: 'fabric', tex: 'c' },
 };
 function makeMat(kind) {
   const m = new THREE.MeshStandardMaterial({ roughness: 0.6, metalness: 0, transparent: true });
   if (kind === 'wood') { m.map = tex('grain'); m.roughness = 0.55; }
-  if (kind === 'stone') { m.map = tex('marble'); m.roughness = 0.25; }
-  if (kind === 'boucle') { m.map = tex('boucle'); m.bumpMap = tex('boucle'); m.bumpScale = 3; m.roughness = 1; }
+  if (kind === 'stone') { m.map = tex('stone'); m.roughness = 0.7; }
   if (kind === 'fabric') { m.roughness = 0.95; }
-  if (kind === 'leather') { m.roughness = 0.45; }
-  if (kind === 'solid') { m.roughness = 0.35; }
-  if (kind === 'shade') { m.roughness = 0.4; m.metalness = 0.3; m.side = THREE.DoubleSide; }
+  if (kind === 'leather') { m.roughness = 0.42; }
+  if (kind === 'solid') { m.roughness = 0.32; }
   m.userData.kind = kind;
   return m;
 }
 function paint(m, hex) {
   m.color.set(hex);
   if (m.userData.kind === 'metal') {
-    const c = new THREE.Color(hex), hsl = {}; c.getHSL(hsl);
-    const chrome = hsl.l > 0.5 && hsl.s < 0.15, brass = hsl.s > 0.25 && hsl.l > 0.35;
-    m.metalness = chrome || brass ? 1 : 0.45;
-    m.roughness = chrome ? 0.14 : brass ? 0.28 : 0.42;
+    const hsl = {}; new THREE.Color(hex).getHSL(hsl);
+    const chrome = hsl.l > 0.5 && hsl.s < 0.15, gold = hsl.s > 0.25 && hsl.l > 0.3;
+    m.metalness = chrome || gold ? 1 : 0.45;
+    m.roughness = chrome ? 0.14 : gold ? 0.3 : 0.42;
   }
 }
+function applyFinish(id, mats, f) {
+  const x = byId[id].finishes[f], k = KIND[id];
+  paint(mats.a, x[1]); paint(mats.b, x[2]); if (mats.c) paint(mats.c, x[3] || x[1]);
+  if (k.tex) { const m = mats[k.tex], want = x[4] ? tex(x[4]) : null; if (m.map !== want) { m.map = want; m.needsUpdate = true; } }
+}
+const WOOD = new THREE.MeshStandardMaterial({ color: '#8a5a35', map: null, roughness: 0.5 });
+const BRASS = new THREE.MeshStandardMaterial({ color: '#c9a24a', metalness: 1, roughness: 0.3 });
+const GROOVE = new THREE.MeshStandardMaterial({ color: '#000', transparent: true, opacity: 0.12 });
 
 /* ---------- geometry helpers ---------- */
 const cyl = (rt, rb, h, seg = 32) => new THREE.CylinderGeometry(rt, rb, h, seg);
@@ -88,103 +107,139 @@ const rbox = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 4, r);
 function mesh(geo, mat, x = 0, y = 0, z = 0) {
   const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; return o;
 }
-function rod(a, b, r, mat) {
+function rod(a, b, r, mat, r2 = r * 0.8) {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), d = B.clone().sub(A);
-  const o = mesh(cyl(r, r * 0.8, d.length(), 16), mat);
+  const o = mesh(cyl(r, r2, d.length(), 16), mat);
   o.position.copy(A).add(B).multiplyScalar(0.5);
   o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
   return o;
 }
+// A flat shape drawn from above, extruded upward from y. Shape y points to the back (-z).
+function extrudeUp(shape, h, mat, y = 0, bevel = 0.01) {
+  const o = mesh(new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 4, curveSegments: 40 }), mat);
+  o.rotation.x = -Math.PI / 2; o.position.y = y; return o;
+}
+function roundRect(w, d, r) {
+  const s = new THREE.Shape(), x = -w / 2, y = -d / 2;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + d - r);
+  s.quadraticCurveTo(x + w, y + d, x + w - r, y + d); s.lineTo(x + r, y + d); s.quadraticCurveTo(x, y + d, x, y + d - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s;
+}
+function arcBand(R, r, a0, a1) {
+  const d = Math.PI / 180, s = new THREE.Shape();
+  s.moveTo(Math.cos(a0 * d) * R, Math.sin(a0 * d) * R); s.absarc(0, 0, R, a0 * d, a1 * d, false);
+  s.lineTo(Math.cos(a1 * d) * r, Math.sin(a1 * d) * r); s.absarc(0, 0, r, a1 * d, a0 * d, true); return s;
+}
+const quad = [[-1, 1], [1, 1], [-1, -1], [1, -1]];
 
-/* ---------- the pieces (metres, floor at y=0, front faces +z) ---------- */
+/* ---------- the pieces, modelled on the KS Group photos (metres, floor at y=0, front faces +z) ---------- */
 const BUILD = {
-  orbit(a, b, g) {
-    g.add(mesh(cyl(0.45, 0.45, 0.035, 72), a, 0, 0.735));
-    g.add(mesh(cyl(0.028, 0.028, 0.7, 24), b, 0, 0.37));
-    g.add(mesh(cyl(0.055, 0.055, 0.04, 24), b, 0, 0.03));
-    for (let k = 0; k < 4; k++) {
-      const ang = k * Math.PI / 2 + Math.PI / 4, leg = mesh(new THREE.BoxGeometry(0.34, 0.022, 0.045), b);
-      leg.position.set(Math.cos(ang) * 0.17, 0.012, Math.sin(ang) * 0.17); leg.rotation.y = -ang; g.add(leg);
-    }
-    return [[0.15, 0.76, 0.25, 'Top', 'Oak veneer, oiled'], [0.03, 0.4, 0.03, 'Column', 'Powder-coated steel'], [0.24, 0.03, 0.24, 'Base', 'Low cross base with felt feet']];
+  classic(a, b, g) {
+    g.add(mesh(cyl(0.4, 0.4, 0.03, 72), a, 0, 0.745));
+    g.add(mesh(cyl(0.13, 0.13, 0.02, 32), b, 0, 0.72));
+    const prof = [[0, 0.07], [0.075, 0.07], [0.075, 0.095], [0.055, 0.11], [0.05, 0.14], [0.065, 0.2], [0.078, 0.27], [0.075, 0.33], [0.06, 0.39], [0.045, 0.45], [0.036, 0.52], [0.034, 0.58], [0.052, 0.6], [0.052, 0.625], [0.036, 0.64], [0.032, 0.69], [0.045, 0.71], [0, 0.71]];
+    g.add(mesh(new THREE.LatheGeometry(prof.map(([r, y]) => new THREE.Vector2(r, y)), 40), b));
+    const s = new THREE.Shape();
+    s.moveTo(0, 0.11); s.quadraticCurveTo(0.14, 0.1, 0.27, 0.05); s.lineTo(0.33, 0.05); s.quadraticCurveTo(0.35, 0.025, 0.33, 0);
+    s.lineTo(0.26, 0); s.quadraticCurveTo(0.14, 0.035, 0, 0.04); s.lineTo(0, 0.11);
+    const lg = new THREE.ExtrudeGeometry(s, { depth: 0.055, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.008, bevelSegments: 3, curveSegments: 20 });
+    lg.translate(0, 0, -0.0275);
+    for (let k = 0; k < 4; k++) { const leg = mesh(lg, b); leg.rotation.y = -(Math.PI / 4 + k * Math.PI / 2); g.add(leg); }
+    return [[0.2, 0.77, 0.2, 'Top', 'Lacquered, easy to wipe'], [0.07, 0.3, 0.03, 'Column', 'Turned, solid profile'], [0.24, 0.06, 0.24, 'Base', 'Four cast legs, steady on any floor']];
   },
-  pillar(a, b, g) {
-    g.add(mesh(cyl(0.35, 0.35, 0.03, 72), a, 0, 0.735));
-    g.add(mesh(cyl(0.035, 0.035, 0.7, 32), b, 0, 0.37));
-    g.add(mesh(cyl(0.215, 0.23, 0.025, 64), b, 0, 0.013));
-    return [[0.1, 0.755, 0.2, 'Top', 'Compact laminate, stain-proof'], [0.035, 0.4, 0.03, 'Column', 'Chrome-plated steel'], [0.15, 0.03, 0.15, 'Base', 'Weighted, won\'t tip']];
+  solo(a, b, g) {
+    g.add(mesh(cyl(0.42, 0.415, 0.022, 72), a, 0, 0.74));
+    g.add(mesh(cyl(0.042, 0.042, 0.7, 32), b, 0, 0.38));
+    g.add(mesh(cyl(0.25, 0.255, 0.022, 64), b, 0, 0.011));
+    return [[0.2, 0.76, 0.2, 'Top', 'Thin compact top'], [0.04, 0.4, 0.03, 'Column', 'Steel, one straight line'], [0.17, 0.03, 0.17, 'Base', 'Flat disc, no legs in the way']];
   },
-  mesa(a, b, g) {
-    g.add(mesh(cyl(0.5, 0.5, 0.04, 96), a, 0, 0.36));
-    g.add(mesh(cyl(0.235, 0.235, 0.34, 48), b, 0, 0.17));
-    for (let k = 0; k < 30; k++) { const ang = (k / 30) * Math.PI * 2; g.add(mesh(cyl(0.018, 0.018, 0.34, 8), b, Math.cos(ang) * 0.24, 0.17, Math.sin(ang) * 0.24)); }
-    return [[0.2, 0.385, 0.2, 'Top', 'Sintered stone, heat-proof'], [0.0, 0.2, 0.25, 'Base', 'Fluted solid oak drum']];
+  cono(a, b, g) {
+    g.add(extrudeUp(roundRect(0.55, 0.55, 0.05), 0.03, a, 0.53, 0.006));
+    g.add(mesh(cyl(0.165, 0.235, 0.53, 48), b, 0, 0.265));
+    for (let k = 0; k < 14; k++) { const t = (k / 14) * Math.PI * 2; g.add(rod([Math.cos(t) * 0.237, 0.004, Math.sin(t) * 0.237], [Math.cos(t) * 0.167, 0.526, Math.sin(t) * 0.167], 0.0035, GROOVE, 0.0035)); }
+    return [[0.15, 0.57, 0.15, 'Top', 'Square, softened corners'], [0, 0.25, 0.21, 'Base', 'Grooved, tapered cone']];
   },
-  cloud(a, b, g) {
-    const s = new THREE.Shape(), R = 0.44, r = 0.31, d = Math.PI / 180, s0 = -40 * d, s1 = 220 * d;
-    s.moveTo(Math.cos(s0) * R, Math.sin(s0) * R); s.absarc(0, 0, R, s0, s1, false);
-    s.lineTo(Math.cos(s1) * r, Math.sin(s1) * r); s.absarc(0, 0, r, s1, s0, true);
-    const shell = mesh(new THREE.ExtrudeGeometry(s, { depth: 0.36, bevelEnabled: true, bevelThickness: 0.07, bevelSize: 0.06, bevelSegments: 8, curveSegments: 56 }), a);
-    shell.rotation.x = -Math.PI / 2; shell.position.y = 0.24; g.add(shell);
-    const c = new THREE.Shape(); c.absarc(0, 0, 0.29, 0, Math.PI * 2);
-    const seat = mesh(new THREE.ExtrudeGeometry(c, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 8, curveSegments: 48 }), a);
-    seat.rotation.x = -Math.PI / 2; seat.position.set(0, 0.3, 0.02); g.add(seat);
-    g.add(mesh(cyl(0.4, 0.4, 0.12, 64), b, 0, 0.1));
-    return [[0, 0.5, 0.15, 'Seat', 'Deep foam cushion'], [-0.4, 0.55, 0, 'Shell', 'Bouclé over hardwood'], [0.3, 0.1, 0.3, 'Plinth', 'Solid oak']];
-  },
-  nova(a, b, g) {
-    g.add(mesh(rbox(0.46, 0.08, 0.46, 0.035), a, 0, 0.48));
-    const back = mesh(rbox(0.44, 0.4, 0.075, 0.035), a, 0, 0.86, -0.21); back.rotation.x = -0.12; g.add(back);
-    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([x, z]) => g.add(rod([x * 0.19, 0.45, z * 0.19], [x * 0.2, 0, z * 0.2 + (z < 0 ? -0.03 : 0.01)], 0.018, b)));
-    [-1, 1].forEach((x) => g.add(rod([x * 0.15, 0.5, -0.2], [x * 0.15, 0.7, -0.225], 0.012, b)));
-    return [[0, 0.53, 0.12, 'Seat', 'Upholstered, removable cover'], [0.1, 0.9, -0.17, 'Back', 'Curved for support'], [0.2, 0.15, 0.2, 'Legs', 'Solid beech']];
-  },
-  rondo(a, b, g) {
-    g.add(mesh(cyl(0.2, 0.185, 0.07, 64), a, 0, 0.75));
-    const cap = mesh(new THREE.TorusGeometry(0.17, 0.035, 16, 64), a, 0, 0.785); cap.rotation.x = Math.PI / 2; g.add(cap);
-    g.add(mesh(cyl(0.17, 0.17, 0.02, 64), a, 0, 0.8));
-    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([x, z]) => g.add(rod([x * 0.12, 0.72, z * 0.12], [x * 0.2, 0, z * 0.2], 0.013, b)));
-    const ring = mesh(new THREE.TorusGeometry(0.245, 0.01, 12, 64), b, 0, 0.27); ring.rotation.x = Math.PI / 2; g.add(ring);
-    return [[0.08, 0.81, 0.1, 'Seat', 'Padded, wipe-clean'], [0.17, 0.27, 0.17, 'Footrest', 'Steel ring']];
-  },
-  lumi(a, b, g) {
-    g.add(mesh(rbox(2.0, 0.2, 0.9, 0.07), a, 0, 0.22));
-    [-0.64, 0, 0.64].forEach((x) => {
-      g.add(mesh(rbox(0.62, 0.16, 0.72, 0.07), a, x, 0.4, 0.06));
-      const bc = mesh(rbox(0.62, 0.44, 0.2, 0.09), a, x, 0.66, -0.27); bc.rotation.x = -0.16; g.add(bc);
+  arco(a, b, g) {
+    g.add(mesh(rbox(0.44, 0.07, 0.42, 0.03), a, 0, 0.66));
+    [-1, 1].forEach((x) => {
+      g.add(rod([x * 0.2, 0, 0.21], [x * 0.19, 0.86, 0.18], 0.012, b, 0.015));
+      g.add(rod([x * 0.2, 0, -0.22], [x * 0.18, 0.96, -0.17], 0.012, b, 0.015));
+      g.add(rod([x * 0.2, 0.26, 0.205], [x * 0.2, 0.26, -0.215], 0.008, b, 0.008));
+      g.add(rod([x * 0.19, 0.885, 0.25], [x * 0.19, 0.885, -0.13], 0.022, WOOD, 0.022));
+      g.add(mesh(new THREE.SphereGeometry(0.022, 16, 12), WOOD, x * 0.19, 0.885, 0.25));
+      g.add(mesh(cyl(0.017, 0.017, 0.03, 16), BRASS, x * 0.19, 0.85, 0.18));
     });
-    g.add(mesh(rbox(2.0, 0.5, 0.16, 0.07), a, 0, 0.55, -0.38));
-    [-1, 1].forEach((x) => g.add(mesh(rbox(0.2, 0.52, 0.9, 0.09), a, x * 1.0, 0.38, 0)));
-    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([x, z]) => g.add(mesh(cyl(0.02, 0.015, 0.12, 12), b, x * 0.92, 0.06, z * 0.36)));
-    return [[0, 0.5, 0.3, 'Cushions', 'Feather-wrapped foam'], [1.0, 0.65, 0.2, 'Arms', 'Rounded, soft'], [0.92, 0.06, 0.36, 'Legs', 'Steel']];
+    g.add(rod([-0.2, 0.26, 0.205], [0.2, 0.26, 0.205], 0.008, b, 0.008));
+    g.add(extrudeUp(arcBand(0.27, 0.23, 18, 162), 0.17, a, 0.91, 0.02));
+    g.add(extrudeUp(arcBand(0.262, 0.252, 15, 165), 0.01, BRASS, 0.885, 0));
+    return [[0.1, 0.7, 0.12, 'Seat', 'Padded, wipe-clean'], [0, 1.0, -0.24, 'Back', 'Curved, wraps around you'], [0.19, 0.91, 0.2, 'Armrests', 'Solid wood, brass joints'], [0.2, 0.26, 0.1, 'Footrest', 'Steel bar on the tall version']];
   },
-  slab(a, b, g) {
-    g.add(mesh(rbox(1.8, 0.62, 0.45, 0.015), a, 0, 0.49));
-    g.add(mesh(new THREE.BoxGeometry(1.84, 0.03, 0.48), a, 0, 0.815));
-    const n = 54, flute = new THREE.InstancedMesh(cyl(0.014, 0.014, 0.56, 8), a, n), m = new THREE.Matrix4();
-    for (let i = 0; i < n; i++) { m.setPosition(-0.86 + (i / (n - 1)) * 1.72, 0.49, 0.226); flute.setMatrixAt(i, m); }
-    flute.castShadow = true; g.add(flute);
-    const gap = new THREE.MeshStandardMaterial({ color: '#111' });
-    [-0.3, 0.3].forEach((x) => g.add(mesh(new THREE.BoxGeometry(0.008, 0.58, 0.02), gap, x, 0.49, 0.24)));
-    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([x, z]) => g.add(mesh(cyl(0.015, 0.011, 0.18, 12), b, x * 0.82, 0.09, z * 0.17)));
-    return [[0.5, 0.83, 0.1, 'Top', 'Oak veneer'], [-0.6, 0.5, 0.24, 'Doors', 'Fluted, push-to-open'], [0.82, 0.09, 0.17, 'Legs', 'Steel']];
+  perla(a, b, g) {
+    g.add(mesh(cyl(0.45, 0.45, 0.035, 72), a, 0, 0.74));
+    [0.27, 0.37, 0.47, 0.57, 0.665].forEach((y) => { const s = mesh(new THREE.SphereGeometry(0.075, 32, 20), b, 0, y); s.scale.y = 0.92; g.add(s); });
+    g.add(mesh(new THREE.SphereGeometry(0.2, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), b));
+    g.add(mesh(cyl(0.2, 0.2, 0.006, 48), b, 0, 0.003));
+    return [[0.2, 0.765, 0.2, 'Top', 'Solid wood, round'], [0.07, 0.47, 0.03, 'Column', 'Turned wooden spheres'], [0.14, 0.1, 0.14, 'Base', 'Solid dome']];
   },
-  arc(a, b, g) {
-    g.add(mesh(cyl(0.2, 0.2, 0.05, 64), b, 0, 0.025));
-    const curve = new THREE.CatmullRomCurve3([[0, 0.05, 0], [0, 0.9, 0], [0.08, 1.55, 0], [0.45, 1.95, 0], [0.9, 1.9, 0], [1.1, 1.76, 0]].map((p) => new THREE.Vector3(...p)));
-    g.add(mesh(new THREE.TubeGeometry(curve, 80, 0.015, 10), b));
-    g.add(mesh(new THREE.SphereGeometry(0.2, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2), a, 1.1, 1.57, 0));
-    const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 24, 16), new THREE.MeshBasicMaterial({ color: '#fff4cf' }));
-    bulb.position.set(1.1, 1.58, 0); g.add(bulb);
-    return [[1.1, 1.75, 0, 'Shade', 'Spun metal'], [0.25, 1.85, 0, 'Arc', 'Reaches 120 cm'], [0.15, 0.05, 0.12, 'Base', 'Heavy, marble-look']];
+  aurum(a, b, g) {
+    g.add(mesh(cyl(0.4, 0.4, 0.014, 72), a, 0, 0.742));
+    g.add(mesh(new THREE.BoxGeometry(0.075, 0.075, 0.075), a, 0, 0.697));
+    [[-0.02, 0.015], [0.02, 0.015], [0, -0.02]].forEach(([x, z]) => g.add(mesh(cyl(0.011, 0.011, 0.58, 16), b, x, 0.37, z)));
+    g.add(mesh(new THREE.BoxGeometry(0.075, 0.07, 0.075), a, 0, 0.057));
+    g.add(mesh(rbox(0.46, 0.022, 0.46, 0.008), b, 0, 0.011));
+    return [[0.2, 0.76, 0.2, 'Top', 'Brushed gold finish'], [0.03, 0.4, 0.03, 'Column', 'Three slim black rods'], [0.18, 0.03, 0.18, 'Base', 'Square black metal plate']];
+  },
+  roca(a, b, g) {
+    g.add(extrudeUp(roundRect(1.1, 0.6, 0.09), 0.035, a, 0.36, 0.006));
+    g.add(extrudeUp(roundRect(0.74, 0.34, 0.169), 0.36, b, 0, 0.004));
+    return [[0.35, 0.4, 0.15, 'Top', 'Soft-cornered stone top'], [0.2, 0.2, 0.17, 'Base', 'Rounded, pill-shaped block']];
+  },
+  plisse(a, b, g) {
+    g.add(mesh(cyl(0.42, 0.42, 0.03, 72), a, 0, 0.745));
+    const h = 0.73, geo = cyl(0.11, 0.22, h, 48), p = geo.attributes.position, v = new THREE.Vector3();
+    for (let i = 0; i < p.count; i++) {
+      v.fromBufferAttribute(p, i);
+      const r = Math.hypot(v.x, v.z); if (r < 1e-4) continue;
+      const t = (v.y + h / 2) / h, ang = Math.atan2(v.z, v.x);
+      const ph = ((ang / (Math.PI * 2)) * 24 + 100) % 1, tri = Math.abs(ph * 2 - 1);
+      const k = (1 - (0.2 - 0.1 * t) * tri) * (1 + 0.14 * Math.max(0, 0.22 - t) / 0.22);
+      p.setXYZ(i, v.x * k, v.y, v.z * k);
+    }
+    geo.computeVertexNormals();
+    b.flatShading = true;
+    g.add(mesh(geo, b, 0, h / 2));
+    return [[0.2, 0.77, 0.2, 'Top', 'Solid oak, round'], [0.12, 0.35, 0.1, 'Base', 'Pleated, flares at the floor']];
+  },
+  tropik(a, b, g, c) {
+    g.add(mesh(rbox(0.46, 0.08, 0.44, 0.035), c, 0, 0.47));
+    g.add(extrudeUp(arcBand(0.25, 0.21, -8, 188), 0.24, a, 0.53, 0.02));
+    [[-1, 1], [1, 1], [-1, -1], [1, -1]].forEach(([x, z]) => {
+      const top = new THREE.Vector3(x * 0.17, 0.44, z * 0.15), bot = new THREE.Vector3(x * 0.22, 0, z * 0.22), mid = top.clone().lerp(bot, 0.84);
+      g.add(rod(top.toArray(), mid.toArray(), 0.021, b, 0.016)); g.add(rod(mid.toArray(), bot.toArray(), 0.016, BRASS, 0.014));
+    });
+    return [[0.1, 0.65, -0.2, 'Back', 'Printed fabric, open shape'], [0.05, 0.52, 0.12, 'Seat', 'Upholstered, firm'], [0.2, 0.04, 0.2, 'Legs', 'Beech with brass caps']];
+  },
+  nordi(a, b, g, c) {
+    [-1, 1].forEach((x) => {
+      g.add(rod([x * 0.25, 0, 0.23], [x * 0.24, 0.64, 0.2], 0.02, b, 0.018));
+      g.add(rod([x * 0.24, 0, -0.25], [x * 0.22, 0.86, -0.2], 0.02, b, 0.018));
+      g.add(mesh(rbox(0.06, 0.03, 0.58, 0.012), b, x * 0.25, 0.655, -0.01));
+      g.add(mesh(rbox(0.03, 0.05, 0.44, 0.01), b, x * 0.235, 0.39, -0.01));
+      g.add(mesh(rbox(0.024, 0.03, 0.44, 0.01), b, x * 0.245, 0.17, -0.01));
+    });
+    g.add(mesh(rbox(0.5, 0.05, 0.04, 0.01), b, 0, 0.39, 0.2));
+    g.add(mesh(rbox(0.46, 0.05, 0.03, 0.01), b, 0, 0.39, -0.22));
+    g.add(mesh(rbox(0.5, 0.07, 0.46, 0.03), a, 0, 0.45, 0));
+    const back = mesh(rbox(0.46, 0.2, 0.045, 0.02), c, 0, 0.76, -0.205); back.rotation.x = -0.08; g.add(back);
+    return [[0.1, 0.8, -0.18, 'Back', 'Patterned fabric'], [0.1, 0.49, 0.1, 'Seat', 'Blue-grey textile'], [0.25, 0.67, 0.2, 'Frame', 'Solid wood, walnut colour']];
   },
 };
 
-// Builds a piece, scaled to a common size, standing on y=0. Returns { root, mats, spots }.
+// Builds a piece, scaled to a common size, standing on y=0. Returns { root, inner, mats, spots }.
 function buildPiece(id, size = 1.25) {
-  const a = makeMat(KIND[id][0]), b = makeMat(KIND[id][1]);
+  const k = KIND[id], a = makeMat(k.a), b = makeMat(k.b), c = k.c ? makeMat(k.c) : null;
   const inner = new THREE.Group();
-  const raw = BUILD[id](a, b, inner);
+  const raw = BUILD[id](a, b, inner, c);
   const box = new THREE.Box3().setFromObject(inner), dim = box.getSize(new THREE.Vector3());
   const s = size / Math.max(dim.x, dim.y * 1.05, dim.z * 1.2);
   const ctr = box.getCenter(new THREE.Vector3());
@@ -192,17 +247,14 @@ function buildPiece(id, size = 1.25) {
   inner.scale.setScalar(s);
   const root = new THREE.Group(); root.add(inner);
   const spots = raw.map(([x, y, z, t, d]) => ({ p: new THREE.Vector3(x, y, z), t, d }));
-  return { root, inner, mats: { a, b }, spots };
+  return { root, inner, mats: { a, b, c }, spots };
 }
 
 /* ---------- finishes shared across every 3D view ---------- */
 const live = []; // {id, mats}
-export function setFinish3D(id, f) {
-  const x = byId[id].finishes[f];
-  live.forEach((o) => { if (o.id === id) { paint(o.mats.a, x[1]); paint(o.mats.b, x[2]); } });
-}
-function track(id, mats, f) { live.push({ id, mats }); const x = byId[id].finishes[f]; paint(mats.a, x[1]); paint(mats.b, x[2]); }
-const setOpacity = (mats, o) => { mats.a.opacity = o; mats.b.opacity = o; mats.a.depthWrite = mats.b.depthWrite = o > 0.6; };
+export function setFinish3D(id, f) { live.forEach((o) => { if (o.id === id) applyFinish(id, o.mats, f); }); }
+function track(id, mats, f) { live.push({ id, mats }); applyFinish(id, mats, f); }
+const setOpacity = (mats, o) => { [mats.a, mats.b, mats.c].forEach((m) => { if (m) { m.opacity = o; m.depthWrite = o > 0.6; } }); };
 
 /* ---------- renderer with ghost trails ---------- */
 function makeStage(host) {
@@ -398,4 +450,39 @@ export function createViewer(host) {
   }
   loop();
   return { show, setSize, spin: spinNow };
+}
+
+/* ---------- still renders (transparent PNG) of a piece in a finish, used for thumbnails ---------- */
+let snapR = null;
+const snapCache = {};
+function snapStage() {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setSize(480, 480, false); renderer.setPixelRatio(1);
+  renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.setClearColor(0x000000, 0);
+  const scene = new THREE.Scene();
+  scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(renderer), 0.04).texture;
+  scene.add(new THREE.HemisphereLight('#ffffff', '#d9d6cf', 0.6));
+  const sun = new THREE.DirectionalLight('#ffffff', 1.6); sun.position.set(2.5, 5, 3.5); sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 6; Object.assign(sun.shadow.camera, { left: -2, right: 2, top: 2, bottom: -2 }); scene.add(sun);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), new THREE.ShadowMaterial({ opacity: 0.12 }));
+  floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 30); camera.position.set(1.25, 1.35, 3.5); camera.lookAt(0, 0.55, 0);
+  return { renderer, scene, camera, pieces: {} };
+}
+export function snapshot(id, f) {
+  const key = id + ':' + f;
+  if (snapCache[key]) return Promise.resolve(snapCache[key]);
+  return new Promise((res) => {
+    const run = () => {
+      snapR ||= snapStage();
+      const S = snapR;
+      if (!S.pieces[id]) S.pieces[id] = buildPiece(id);
+      const pc = S.pieces[id];
+      applyFinish(id, pc.mats, f); setOpacity(pc.mats, 1); pc.root.rotation.y = -0.45;
+      S.scene.add(pc.root); S.renderer.render(S.scene, S.camera); S.scene.remove(pc.root);
+      res(snapCache[key] = S.renderer.domElement.toDataURL('image/png'));
+    };
+    if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 250 }); else setTimeout(run, 30);
+  });
 }
