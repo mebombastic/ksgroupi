@@ -1,13 +1,17 @@
-/* KS Group — opening splash, once per visit.
+/* KS Group — opening splash, every time someone enters the site (typing the address, a link from
+   Instagram or Google, a bookmark, or a reload). Moving between our own pages doesn't replay it.
    Furniture bursts out of the logo onto KS green, floats, gets pulled back into the logo,
    then the green clears to white and the logo shrinks into its place in the header.
-   Runs at the very top of <body> so nothing flashes before it. Click, tap or any key skips it. */
+   Runs at the very top of <body> so nothing flashes before it. Click, tap or any key skips it.
+   Add ?nosplash to a page address to open it without the animation. */
 (function () {
   var html = document.documentElement;
-  var reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var seen = false;
-  try { seen = sessionStorage.getItem('ks-splash') === '1'; sessionStorage.setItem('ks-splash', '1'); } catch (e) { /* private mode */ }
-  if (seen || reduce || /[?&]nosplash/.test(location.search) || !Element.prototype.animate) return;
+  var nav = (performance.getEntriesByType && performance.getEntriesByType('navigation')[0]) || {};
+  var internal = false;
+  try { internal = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (e) { /* no referrer */ }
+  // clicking between our own pages, or going back/forward, continues the visit: no splash
+  var within = (internal && nav.type !== 'reload') || nav.type === 'back_forward';
+  if (within || /[?&]nosplash/.test(location.search) || !Element.prototype.animate) return;
 
   var CUTS = ['classic-0', 'tropik-0', 'cono-0', 'arco-0', 'perla-0', 'nordi-0', 'aurum-0', 'roca-0', 'plisse-0', 'solo-1', 'arco-2', 'perla-1'];
   var TAGS = ['Made in Prizren', 'Made to order'];
