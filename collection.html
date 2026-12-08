@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Collection · KS Group Factory</title>
+<meta name="claude:search" content="Furniture catalogue page: a grid of product photos with category filters, quick add to quote and try in room links. Website for a furniture factory with a showroom, in a clean white catalogue look with a green logo, like a premium furniture shop.">
+<meta name="description" content="All KS Group tables, chairs and side tables. Made to order in Prizren, Kosovo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="css/style.css">
+<link rel="modulepreload" href="js/vendor/three.module.min.js">
+</head>
+<body class="">
+
+<header class="nav" id="nav">
+  <a class="logo" href="index.html" aria-label="KS Group Factory, home">
+    <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 38V4h7v18l9-8v8l9-8v8l9-8v8l9-8v8l9-8v24Z" fill="var(--green)"/></svg>
+    <span><b>ks group</b><small>factory</small></span>
+  </a>
+  <nav class="links" aria-label="Main">
+    <a href="index.html">Home</a>
+    <a href="collection.html">Collection</a>
+    <a href="planner.html">Room planner</a>
+    <a href="index.html#projects">Projects</a>
+    <a href="contact.html">Showroom</a>
+  </nav>
+  <button class="quote-btn" id="quoteOpen" type="button">Quote <span class="count" id="qCount">0</span></button>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i></button>
+</header>
+<nav class="menu" id="menu" aria-label="Pages" aria-hidden="true">
+  <a href="index.html">Home</a><a href="collection.html">Collection</a><a href="planner.html">Room planner</a><a href="index.html#projects">Projects</a><a href="contact.html">Showroom</a>
+</nav>
+
+<main>
+  <section class="band coll-page">
+    <div class="pg-head">
+      <div>
+        <h1 class="reveal">The collection</h1>
+        <p class="note">Photos from our Instagram. Every piece is made to order in the finish you choose. <span id="gCount"></span></p>
+      </div>
+      <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <a class="plan-strip" href="planner.html"><b>Not sure what fits?</b><span>Try pieces together in a 3D room with your own measurements.</span><i>Open the room planner &#8594;</i></a>
+  </section>
+</main>
+
+<footer class="foot">
+  <a class="logo" href="index.html" aria-label="KS Group Factory, home">
+    <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 38V4h7v18l9-8v8l9-8v8l9-8v8l9-8v8l9-8v24Z" fill="var(--green)"/></svg>
+    <span><b>ks group</b><small>factory</small></span>
+  </a>
+  <nav aria-label="Footer">
+    <a href="collection.html">Collection</a><a href="planner.html">Room planner</a><a href="index.html#projects">Projects</a><a href="contact.html">Showroom</a>
+    <a href="https://www.instagram.com/ksgroupi/" target="_blank" rel="noopener">Instagram</a>
+  </nav>
+  <p>&copy; <span id="year">2026</span> KS Group Factory &middot; Prizren, Kosovo</p>
+</footer>
+
+<!-- QUOTE DRAWER -->
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-label="Your quote" aria-hidden="true">
+  <div class="d-head">
+    <h2>Your quote</h2>
+    <button class="round" id="quoteClose" type="button" aria-label="Close quote">&#10005;</button>
+  </div>
+  <div class="d-list" id="qList"></div>
+  <form class="d-form" id="quoteForm" novalidate>
+    <label for="qName">Name</label>
+    <input id="qName" autocomplete="name" required>
+    <label for="qContact">Phone or email</label>
+    <input id="qContact" autocomplete="email" required>
+    <label for="qNote">Notes</label>
+    <textarea id="qNote" rows="3" placeholder="Delivery city, deadline, anything else"></textarea>
+    <button class="pill" type="submit">Request quote</button>
+    <p class="form-msg" id="quoteMsg" role="status"></p>
+  </form>
+</aside>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="cursor" id="cursor" aria-hidden="true"><span>View</span></div>
+
+<script src="js/pieces.js"></script>
+<script type="module" src="js/collection.js"></script>
+</body>
+</html>

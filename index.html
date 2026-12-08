@@ -3,31 +3,35 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KS Group Factory</title>
-<meta name="claude:search" content="Website for a furniture factory with a showroom. Visitors browse 3D tables, chairs, sofas, storage and lighting that line up on a white studio floor, step forward with motion trails, spin to show finishes, and float in depth; they build a quote request. Clean white catalogue look with a green logo, like a premium furniture shop.">
-<meta name="description" content="KS Group Factory makes tables, chairs, sofas and storage in Prizren, Kosovo. Visit the showroom or request a quote.">
+<title>KS Group Factory · Furniture made in Prizren</title>
+<meta name="claude:search" content="Home page of a furniture factory: 3D pieces line up on a white studio floor, float in depth, a room planner teaser and projects. Website for a furniture factory with a showroom, in a clean white catalogue look with a green logo, like a premium furniture shop.">
+<meta name="description" content="KS Group Factory makes tables, chairs and side tables in Prizren, Kosovo. Browse in 3D, plan your room, or request a quote.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="css/style.css">
 <link rel="modulepreload" href="js/vendor/three.module.min.js">
 </head>
-<body>
+<body class="">
 
 <header class="nav" id="nav">
-  <a class="logo" href="#top" aria-label="KS Group Factory, home">
+  <a class="logo" href="index.html" aria-label="KS Group Factory, home">
     <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 38V4h7v18l9-8v8l9-8v8l9-8v8l9-8v8l9-8v24Z" fill="var(--green)"/></svg>
     <span><b>ks group</b><small>factory</small></span>
   </a>
   <nav class="links" aria-label="Main">
-    <a href="#collection">Collection</a>
-    <a href="#studio">Pieces</a>
-    <a href="#stream">Factory</a>
-    <a href="#projects">Projects</a>
-    <a href="#showroom">Showroom</a>
+    <a href="index.html">Home</a>
+    <a href="collection.html">Collection</a>
+    <a href="planner.html">Room planner</a>
+    <a href="index.html#projects">Projects</a>
+    <a href="contact.html">Showroom</a>
   </nav>
   <button class="quote-btn" id="quoteOpen" type="button">Quote <span class="count" id="qCount">0</span></button>
+  <button class="menu-btn" id="menuBtn" type="button" aria-expanded="false" aria-controls="menu" aria-label="Menu"><i></i><i></i></button>
 </header>
+<nav class="menu" id="menu" aria-label="Pages" aria-hidden="true">
+  <a href="index.html">Home</a><a href="collection.html">Collection</a><a href="planner.html">Room planner</a><a href="index.html#projects">Projects</a><a href="contact.html">Showroom</a>
+</nav>
 
 <main>
   <!-- HERO: the line-up -->
@@ -52,31 +56,11 @@
     </aside>
   </section>
 
-  <!-- COLLECTION RAIL -->
-  <section class="band collection" id="collection">
-    <div class="sec-head">
-      <div>
-        <h2 class="reveal">The collection</h2>
-        <p class="note">Photos from our Instagram. Every piece is made to order in the finish you choose.</p>
-      </div>
-      <div class="chips" id="chips" role="group" aria-label="Filter by category"></div>
-    </div>
-    <div class="rail-wrap">
-      <div class="rail" id="rail"></div>
-      <div class="rail-ctrl">
-        <button class="round" id="railPrev" type="button" aria-label="Scroll collection left">&#8592;</button>
-        <button class="round" id="railNext" type="button" aria-label="Scroll collection right">&#8594;</button>
-      </div>
-    </div>
-  </section>
-
-  <!-- PRODUCT STUDIO -->
-  <section class="band studio" id="studio" aria-label="Piece details">
-    <div class="s-stage">
-      <div class="s-big" id="sBig"><div class="s-photo" id="sPhoto"></div></div>
-      <div class="s-ways" id="sWays" role="group" aria-label="Finishes"></div>
-    </div>
-    <div class="s-info" id="sInfo"></div>
+  <!-- PAGES -->
+  <section class="band doors" aria-label="Explore">
+    <a class="door reveal" href="collection.html"><span class="d-n">01</span><b>Collection</b><span>All tables, chairs and side tables, with photos and every finish.</span><i>&#8594;</i></a>
+    <a class="door reveal" href="planner.html"><span class="d-n">02</span><b>Room planner</b><span>Design your room in 3D with our pieces at real size.</span><i>&#8594;</i></a>
+    <a class="door reveal" href="contact.html"><span class="d-n">03</span><b>Showroom</b><span>Visit us in Prizren, call, or send a message.</span><i>&#8594;</i></a>
   </section>
 
   <!-- 3D STREAM -->
@@ -84,7 +68,7 @@
     <div class="st-head">
       <h2 class="st-name" id="stName">Orbit</h2>
       <span class="st-type" id="stType">Round dining table</span>
-      <button class="text-link st-view" id="stView" type="button">View details &#8594;</button>
+      <a class="text-link st-view" id="stView" href="collection.html">View details &#8594;</a>
     </div>
     <p class="st-lede">Made on our own factory floor in Prizren: cut, upholstered, finished, then delivered and fitted by our team.</p>
     <div class="track" id="track"></div>
@@ -93,6 +77,19 @@
       <button class="round" id="stPrev" type="button" aria-label="Previous piece">&#8592;</button>
       <button class="round" id="stNext" type="button" aria-label="Next piece">&#8594;</button>
     </div>
+  </section>
+
+  <!-- ROOM PLANNER TEASER -->
+  <section class="band plan-cta" aria-labelledby="planTitle">
+    <div class="pc-txt">
+      <span class="kicker">New &middot; Room planner</span>
+      <h2 id="planTitle" class="reveal">See it in your room before we make it.</h2>
+      <p>Set your room's size, floor and wall colour, then place our tables and chairs at their real size. Turn them, try every finish, and send the whole room to us for a price.</p>
+      <div class="acts"><a class="pill" href="planner.html">Open the room planner</a><a class="pill ghost" href="collection.html">Browse the collection</a></div>
+    </div>
+    <a class="pc-art" href="planner.html" aria-label="Open the room planner" data-cursor="Plan">
+      <figure class="pc-shot"><img src="images/planner.jpg" alt="The room planner: a dining room in 3D with a Plissé table, four Tropik chairs and two Nordi armchairs" width="1600" height="720" loading="lazy"><figcaption>Drag, turn, restyle</figcaption></figure>
+    </a>
   </section>
 
   <!-- PROJECTS -->
@@ -111,41 +108,15 @@
       <a href="https://www.instagram.com/minime_ks/" target="_blank" rel="noopener"><b>MiniMe</b><span>@minime_ks</span></a>
     </div>
   </section>
-
-  <!-- SHOWROOM / CONTACT -->
-  <section class="band showroom" id="showroom">
-    <div class="sr-info">
-      <h2 class="reveal">Visit the showroom.</h2>
-      <p>See the finishes, sit in the chairs, and talk to the people who make them.</p>
-      <dl>
-        <div><dt>Address</dt><dd>Ukë Bytyqi p.n.<br>20000 Prizren, Kosovo</dd></div>
-        <div><dt>Phone</dt><dd><a href="tel:+38349502020">+383 49 502 020</a></dd></div>
-        <div><dt>Email</dt><dd><a href="mailto:info@ksgroupi.com">info@ksgroupi.com</a></dd></div>
-        <div><dt>Instagram</dt><dd><a href="https://www.instagram.com/ksgroupi/" target="_blank" rel="noopener">@ksgroupi</a></dd></div>
-      </dl>
-      <a class="pill light" href="https://goo.gl/maps/7Y1bsyUP4fejJs1p7" target="_blank" rel="noopener">Open in Google Maps &#8599;</a>
-    </div>
-    <form class="sr-form" id="contactForm" novalidate>
-      <h3>Send us a message</h3>
-      <label for="cName">Name</label>
-      <input id="cName" name="name" autocomplete="name" required>
-      <label for="cPhone">Phone or email</label>
-      <input id="cPhone" name="contact" autocomplete="email" required>
-      <label for="cMsg">What are you furnishing?</label>
-      <textarea id="cMsg" name="message" rows="4" placeholder="e.g. a café with 12 tables and 40 chairs"></textarea>
-      <button class="pill" type="submit">Send message</button>
-      <p class="form-msg" id="contactMsg" role="status"></p>
-    </form>
-  </section>
 </main>
 
 <footer class="foot">
-  <a class="logo" href="#top" aria-label="Back to top">
+  <a class="logo" href="index.html" aria-label="KS Group Factory, home">
     <svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 38V4h7v18l9-8v8l9-8v8l9-8v8l9-8v8l9-8v24Z" fill="var(--green)"/></svg>
     <span><b>ks group</b><small>factory</small></span>
   </a>
   <nav aria-label="Footer">
-    <a href="#collection">Collection</a><a href="#projects">Projects</a><a href="#showroom">Showroom</a>
+    <a href="collection.html">Collection</a><a href="planner.html">Room planner</a><a href="index.html#projects">Projects</a><a href="contact.html">Showroom</a>
     <a href="https://www.instagram.com/ksgroupi/" target="_blank" rel="noopener">Instagram</a>
   </nav>
   <p>&copy; <span id="year">2026</span> KS Group Factory &middot; Prizren, Kosovo</p>
@@ -175,6 +146,6 @@
 <div class="cursor" id="cursor" aria-hidden="true"><span>View</span></div>
 
 <script src="js/pieces.js"></script>
-<script type="module" src="js/app.js"></script>
+<script type="module" src="js/home.js"></script>
 </body>
 </html>

@@ -92,7 +92,7 @@ function paint(m, hex) {
     m.roughness = chrome ? 0.14 : gold ? 0.3 : 0.42;
   }
 }
-function applyFinish(id, mats, f) {
+export function applyFinish(id, mats, f) {
   const x = byId[id].finishes[f], k = KIND[id];
   paint(mats.a, x[1]); paint(mats.b, x[2]); if (mats.c) paint(mats.c, x[3] || x[1]);
   if (k.tex) { const m = mats[k.tex], want = x[4] ? tex(x[4]) : null; if (m.map !== want) { m.map = want; m.needsUpdate = true; } }
@@ -236,7 +236,7 @@ const BUILD = {
 };
 
 // Builds a piece, scaled to a common size, standing on y=0. Returns { root, inner, mats, spots }.
-function buildPiece(id, size = 1.25) {
+export function buildPiece(id, size = 1.25) {
   const k = KIND[id], a = makeMat(k.a), b = makeMat(k.b), c = k.c ? makeMat(k.c) : null;
   const inner = new THREE.Group();
   const raw = BUILD[id](a, b, inner, c);
