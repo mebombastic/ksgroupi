@@ -1,12 +1,16 @@
 # KS Group Factory website
 
-Static website for KS Group Factory (furniture, Prizren). No build step: open `index.html` or host the folder anywhere (GitHub Pages, Netlify, cPanel).
+Static website for KS Group Factory (furniture, Prizren). No build step. Host the folder anywhere (GitHub Pages, Netlify, cPanel); to test locally run `python3 -m http.server` in this folder, because the 3D code is a JavaScript module and won't load from a double-clicked file (GitHub Pages, Netlify, cPanel).
 
 ## Files
 - `index.html`: page sections (hero line-up, collection, piece details, floating pieces, projects, showroom/contact, quote drawer)
 - `css/style.css`: all styling
 - `js/pieces.js`: the product list (names, descriptions, sizes, finishes) and the drawings
-- `js/app.js`: animations, quote list, forms
+- `js/scene3d.js`: real-time 3D furniture (Three.js): the hero line-up with motion trails, the "Look closer" zoom with info dots, and the turntable viewer
+- `js/app.js`: page behaviour: line-up, rail, 3D stream, quote list, forms, cursor
+- `js/vendor/`: Three.js r160 (MIT licence), bundled so the site has no outside dependencies
+
+Phones and old browsers without WebGL automatically get the flat illustrated version.
 
 ## Adding real product photos
 1. Put cut-out photos (PNG with transparent background, square, ~1200px) in `images/`.
