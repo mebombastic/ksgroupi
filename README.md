@@ -16,6 +16,7 @@ Static website for KS Group Factory (furniture, Prizren). No build step. Host th
 - `js/planner3d.js`: the 3D room for the planner (floors, walls, dragging, camera)
 - `js/common.js`: shared by every page: quote drawer, finishes, nav, forms, cursor
 - `js/home.js`, `js/collection.js`, `js/piece.js`, `js/planner.js`: one per page
+- `js/splash.js`: the opening animation (once per visit; add `?nosplash` to a URL to skip it). Its furniture pictures are in `images/cut/`.
 - `js/vendor/`: Three.js r160 (MIT licence), bundled so the site has no outside dependencies
 - The header, footer and quote drawer are repeated in each HTML page: change them in all five.
 
