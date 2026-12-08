@@ -9,11 +9,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="css/style.css?v=4">
+<link rel="stylesheet" href="css/style.css?v=6">
 <link rel="modulepreload" href="js/vendor/three.module.min.js">
 </head>
 <body class="">
-<script src="js/splash.js?v=4"></script>
+<script src="js/splash.js?v=6"></script>
 
 <header class="nav" id="nav">
   <a class="logo" href="index.html" aria-label="KS Group Factory, home">
@@ -84,6 +84,6 @@
 <div class="cursor" id="cursor" aria-hidden="true"><span>View</span></div>
 
 <script src="js/pieces.js"></script>
-<script type="module" src="js/collection.js"></script>
+<script type="module">(window.ksSplash || Promise.resolve()).then(function () { return import('./js/collection.js'); });</script>
 </body>
 </html>

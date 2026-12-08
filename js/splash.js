@@ -25,12 +25,16 @@
   ];
   var MARK = '<svg viewBox="0 0 64 40" aria-hidden="true"><path d="M2 38V4h7v18l9-8v8l9-8v8l9-8v8l9-8v8l9-8v24Z" fill="#74c26c"/></svg>';
 
+  // the page's own code (3D models, thumbnails) waits for this, so the animation gets the whole processor
+  var releasePage;
+  window.ksSplash = new Promise(function (r) { releasePage = r; });
+  setTimeout(function () { releasePage(); }, 7000); // never hold the page back for long
   html.classList.add('splash-on');
   var el = document.createElement('div');
   el.className = 'splash'; el.setAttribute('role', 'presentation');
-  el.innerHTML = '<div class="sp-bg"></div><div class="sp-zoom"><div class="sp-items"></div></div><div class="sp-logo"><div class="sp-mark">' + MARK + '</div></div><button class="sp-skip" type="button">Skip</button>';
+  el.innerHTML = '<div class="sp-white"></div><div class="sp-bg"></div><div class="sp-zoom"><div class="sp-items"></div></div><div class="sp-logo"><div class="sp-tile"></div><div class="sp-mark">' + MARK + '</div></div><button class="sp-skip" type="button">Skip</button>';
   document.body.appendChild(el);
-  var bg = el.querySelector('.sp-bg'), zoom = el.querySelector('.sp-zoom'), box = el.querySelector('.sp-items'), logo = el.querySelector('.sp-logo'), mark = el.querySelector('.sp-mark');
+  var bg = el.querySelector('.sp-bg'), white = el.querySelector('.sp-white'), tile = el.querySelector('.sp-tile'), zoom = el.querySelector('.sp-zoom'), box = el.querySelector('.sp-items'), logo = el.querySelector('.sp-logo'), mark = el.querySelector('.sp-mark');
 
   // a collage that fills the whole screen: a jittered grid of furniture around the logo,
   // edge pieces pushed partly off-screen, small doodles and tags in the gaps
@@ -80,11 +84,10 @@
     Promise.all(imgs.map(function (im) { return im.decode ? im.decode().catch(function () {}) : Promise.resolve(); })),
     new Promise(function (r) { setTimeout(r, 900); }),
   ]);
-  zoom.style.opacity = 0; logo.style.opacity = 0;
-  ready.then(start);
+  zoom.style.opacity = 0;
+  var t0 = performance.now();
+  start();
   function start() {
-    if (done) return;
-    zoom.style.opacity = ''; logo.style.opacity = '';
     // 1. the logo appears as a small tilted blob and wobbles like jelly into its rounded square
     logo.animate([
       { transform: T + 'scale(.5) rotate(-26deg)', borderRadius: '48% 52% 44% 56% / 58% 42% 58% 42%', offset: 0 },
@@ -101,6 +104,12 @@
       { transform: 'scale(.95,1.05)', offset: 0.72 },
       { transform: 'none', opacity: 1 },
     ], { duration: 760, delay: 60, easing: 'ease-out', fill: 'both' });
+    ready.then(explode);
+  }
+  function explode() {
+    if (done) return;
+    var wait = Math.max(0, 110 - (performance.now() - t0));
+    zoom.style.opacity = '';
     // 2. a beat later the whole collage explodes out of the middle in one move, overshoots and settles,
     //    each piece spinning into its own angle as it lands
     box.animate([
@@ -110,14 +119,14 @@
       { transform: 'scale(.985) rotate(-.3deg)', offset: 0.72 },
       { transform: 'scale(1.004)', offset: 0.88 },
       { transform: 'scale(1)', offset: 1 },
-    ], { duration: 720, delay: 110, easing: 'cubic-bezier(.22,.9,.32,1)', fill: 'both' });
+    ], { duration: 720, delay: wait, easing: 'cubic-bezier(.22,.9,.32,1)', fill: 'both' });
     items.forEach(function (it, k) {
       var spin = (k % 2 ? 1 : -1) * (25 + rnd() * 30);
       it.el.animate([
         { transform: T + 'scale(.55) rotate(' + (it.rot + spin) + 'deg)' },
         { transform: T + 'scale(1.06) rotate(' + (it.rot - spin * 0.12) + 'deg)', offset: 0.6 },
         { transform: T + 'scale(1) rotate(' + it.rot + 'deg)' },
-      ], { duration: 760, delay: 90 + (k % 5) * 12, easing: 'cubic-bezier(.22,.9,.32,1)', fill: 'both' });
+      ], { duration: 760, delay: wait + (k % 5) * 12, easing: 'cubic-bezier(.22,.9,.32,1)', fill: 'both' });
     });
     // 3. while it holds, the camera keeps creeping in and every piece drifts a little
     later(function () {
@@ -140,7 +149,7 @@
       it.el.getAnimations().forEach(function (a) { a.finish(); });
       it.el.animate([
         { transform: T + 'scale(1) rotate(' + it.rot + 'deg)', opacity: 1 },
-        { transform: 'translate(calc(-50% + ' + -it.x + 'px),calc(-50% + ' + -it.y + 'px)) scale(.05) rotate(' + (it.rot + 160) + 'deg)', opacity: 0.4 },
+        { transform: 'translate(calc(-50% + ' + -it.x + 'px),calc(-50% + ' + -it.y + 'px)) scale(.05) rotate(' + (it.rot + 160) + 'deg)', opacity: 0 },
       ], { duration: 480, delay: (items.length - i) * 8, easing: pull, fill: 'both' });
     });
     logo.animate([
@@ -155,24 +164,32 @@
   // 4. green clears to white and the logo flies into the header, where the real logo takes over
   function handoff() {
     var target = document.querySelector('.nav .logo svg');
+    // drop the finished jelly/squash animations (they animate border-radius, which can't run off the main
+    // thread); the flight below then only moves and fades, so it stays smooth while the page loads
+    [logo, mark].forEach(function (n) { n.getAnimations().forEach(function (a) { a.cancel(); }); });
     var lr = logo.getBoundingClientRect();
     bg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 520, easing: out, fill: 'both' });
-    var fade = el.animate([{ backgroundColor: '#fff' }, { backgroundColor: 'rgba(255,255,255,0)' }], { duration: 420, delay: 380, easing: out, fill: 'both' });
+    var fade = white.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, delay: 380, easing: out, fill: 'both' });
+    tile.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 560, delay: 80, easing: out, fill: 'both' });
+    [zoom, el.querySelector('.sp-skip')].forEach(function (n) { n.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, fill: 'both' }); });
     html.classList.add('splash-reveal');
     if (target) {
-      var tr = target.getBoundingClientRect(), mark = logo.querySelector('svg').getBoundingClientRect();
-      var s = tr.width / mark.width;
+      var tr = target.getBoundingClientRect(), mr = logo.querySelector('svg').getBoundingClientRect();
+      var s = tr.width / mr.width;
       var dx = tr.left + tr.width / 2 - (lr.left + lr.width / 2), dy = tr.top + tr.height / 2 - (lr.top + lr.height / 2);
       logo.animate([
-        { transform: 'translate(-50%,-50%) scale(1)', backgroundColor: '#141414', borderRadius: '30%' },
-        { transform: 'translate(calc(-50% + ' + dx + 'px),calc(-50% + ' + dy + 'px)) scale(' + s + ')', backgroundColor: 'rgba(20,20,20,0)', borderRadius: '30%' },
+        { transform: 'translate(-50%,-50%) scale(1)' },
+        { transform: 'translate(calc(-50% + ' + dx + 'px),calc(-50% + ' + dy + 'px)) scale(' + s + ')' },
       ], { duration: 720, easing: out, fill: 'both' }).finished.then(finish);
     } else {
       logo.animate([{ opacity: 1 }, { opacity: 0, transform: 'translate(-50%,-50%) scale(.6)' }], { duration: 400, fill: 'both' }).finished.then(finish);
     }
     fade.finished.then(function () { el.style.pointerEvents = 'none'; });
+    // let the page start building once the hand-off animations are running
+    setTimeout(function () { releasePage(); }, 650);
   }
   function finish() {
+    releasePage();
     el.remove();
     html.classList.remove('splash-on');
     setTimeout(function () { html.classList.remove('splash-reveal'); }, 1200);
