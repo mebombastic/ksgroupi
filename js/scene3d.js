@@ -243,11 +243,13 @@ function buildPiece(id, size = 1.25) {
   const box = new THREE.Box3().setFromObject(inner), dim = box.getSize(new THREE.Vector3());
   const s = size / Math.max(dim.x, dim.y * 1.05, dim.z * 1.2);
   const ctr = box.getCenter(new THREE.Vector3());
-  inner.position.set(-ctr.x * s, -box.min.y * s, -ctr.z * s);
+  const hc = (dim.y * s) / 2, R = box.getBoundingSphere(new THREE.Sphere()).radius * s;
+  inner.position.set(-ctr.x * s, -box.min.y * s - hc, -ctr.z * s);
   inner.scale.setScalar(s);
-  const root = new THREE.Group(); root.add(inner);
+  const pivot = new THREE.Group(); pivot.position.y = hc; pivot.add(inner);
+  const root = new THREE.Group(); root.add(pivot);
   const spots = raw.map(([x, y, z, t, d]) => ({ p: new THREE.Vector3(x, y, z), t, d }));
-  return { root, inner, mats: { a, b, c }, spots };
+  return { root, pivot, inner, hc, R, mats: { a, b, c }, spots };
 }
 
 /* ---------- finishes shared across every 3D view ---------- */
@@ -255,6 +257,67 @@ const live = []; // {id, mats}
 export function setFinish3D(id, f) { live.forEach((o) => { if (o.id === id) applyFinish(id, o.mats, f); }); }
 function track(id, mats, f) { live.push({ id, mats }); applyFinish(id, mats, f); }
 const setOpacity = (mats, o) => { [mats.a, mats.b, mats.c].forEach((m) => { if (m) { m.opacity = o; m.depthWrite = o > 0.6; } }); };
+
+/* ---------- free orbit: turn a piece in every direction ---------- */
+// Sideways drags spin it around the vertical, up/down drags tip it over the screen's horizontal axis,
+// so any angle is reachable, upside down included. It floats up while tilted so it never sinks into the floor.
+const AX_Y = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _pinv = new THREE.Quaternion();
+function makeOrbit(yaw = 0) {
+  const home = new THREE.Quaternion().setFromAxisAngle(AX_Y, yaw);
+  return { q: home.clone(), home, vx: 0, vy: 0, zoom: 1, zt: 1, resetting: false };
+}
+function orbitTurn(o, dx, dy, camera, parentQ) {
+  _v.set(1, 0, 0).applyQuaternion(camera.quaternion);
+  _q.setFromAxisAngle(AX_Y, dx); _q2.setFromAxisAngle(_v, dy); _q.premultiply(_q2);
+  if (parentQ) { _pinv.copy(parentQ).invert(); _q.premultiply(_pinv).multiply(parentQ); }
+  o.q.premultiply(_q).normalize();
+}
+function orbitStep(o, dragging, camera, parentQ) {
+  if (!dragging && (Math.abs(o.vx) + Math.abs(o.vy) > 1e-4)) { orbitTurn(o, o.vx, o.vy, camera, parentQ); o.vx *= 0.93; o.vy *= 0.93; }
+  if (o.resetting) { o.q.slerp(o.home, 0.12); o.zt = 1; if (o.q.angleTo(o.home) < 0.01) { o.q.copy(o.home); o.resetting = false; } }
+  o.zoom += (o.zt - o.zoom) * 0.15;
+  return Math.abs(o.vx) + Math.abs(o.vy) > 0.01 || o.resetting;
+}
+function orbitApply(o, pc) {
+  pc.pivot.quaternion.copy(o.q);
+  const up = _v.set(0, 1, 0).applyQuaternion(o.q).y;
+  pc.pivot.position.y = pc.hc + Math.min(1, 1 - up) * (pc.R - pc.hc);
+}
+// Pointer, pinch, ctrl-wheel and keyboard input for an orbit, plus the on-screen buttons.
+function orbitInput(el, host, getOrbit, camera, getParentQ, isOn, hint) {
+  const pts = new Map(); let pinch0 = 0, z0 = 1, last = null;
+  el.tabIndex = 0;
+  el.addEventListener('pointerdown', (e) => { pts.set(e.pointerId, [e.clientX, e.clientY]); last = [e.clientX, e.clientY]; if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = getOrbit()?.zt || 1; } });
+  el.addEventListener('pointermove', (e) => {
+    if (!pts.has(e.pointerId) || !isOn()) return;
+    const o = getOrbit(); if (!o) return;
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if (pts.size === 2) { const [a, b] = [...pts.values()]; o.zt = Math.min(2.2, Math.max(0.6, z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch0)); return; }
+    const dx = (e.clientX - last[0]) * 0.009, dy = (e.clientY - last[1]) * 0.009; last = [e.clientX, e.clientY];
+    o.resetting = false; o.vx = dx; o.vy = dy; orbitTurn(o, dx, dy, camera, getParentQ());
+  });
+  const up = (e) => { pts.delete(e.pointerId); if (pts.size === 1) last = [...pts.values()][0]; };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('wheel', (e) => { if (!e.ctrlKey || !isOn()) return; e.preventDefault(); const o = getOrbit(); if (o) o.zt = Math.min(2.2, Math.max(0.6, o.zt * Math.exp(-e.deltaY * 0.01))); }, { passive: false });
+  el.addEventListener('keydown', (e) => {
+    if (!isOn()) return; const o = getOrbit(); if (!o) return;
+    const m = { ArrowLeft: [-0.25, 0], ArrowRight: [0.25, 0], ArrowUp: [0, -0.25], ArrowDown: [0, 0.25] }[e.key];
+    if (m) { o.resetting = false; o.vx = m[0] * 0.25; o.vy = m[1] * 0.25; e.preventDefault(); e.stopPropagation(); }
+    if (e.key === '+' || e.key === '=') o.zt = Math.min(2.2, o.zt * 1.2);
+    if (e.key === '-') o.zt = Math.max(0.6, o.zt / 1.2);
+    if (e.key === '0') o.resetting = true;
+  });
+  const ui = document.createElement('div'); ui.className = 'orbit-ui';
+  ui.innerHTML = `<span class="orbit-hint">${hint}</span><button type="button" data-z="-1" aria-label="Zoom out">&minus;</button><button type="button" data-z="1" aria-label="Zoom in">+</button><button type="button" data-flip aria-label="Flip upside down">&#8645;</button><button type="button" data-reset aria-label="Reset view">Reset</button>`;
+  ui.addEventListener('click', (e) => {
+    const o = getOrbit(); if (!o) return; const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.z) o.zt = Math.min(2.2, Math.max(0.6, o.zt * (b.dataset.z === '1' ? 1.25 : 0.8)));
+    if (b.dataset.flip !== undefined) { o.resetting = false; o.vy = Math.PI * 0.07; }
+    if (b.dataset.reset !== undefined) o.resetting = true;
+  });
+  host.appendChild(ui);
+  return ui;
+}
 
 /* ---------- renderer with ghost trails ---------- */
 function makeStage(host) {
@@ -274,7 +337,7 @@ function makeStage(host) {
   sun.shadow.mapSize.set(1024, 1024); sun.shadow.radius = 6; sun.shadow.bias = -0.0005;
   Object.assign(sun.shadow.camera, { left: -6, right: 6, top: 4, bottom: -3, near: 1, far: 15 });
   scene.add(sun);
-  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.09 }));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: 0.09, depthWrite: false }));
   floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
   // ghost-trail layer: instead of clearing, paint white over the last frame at partial strength
@@ -306,10 +369,10 @@ export function createHero(host, { onHover, onPick, onFocus }) {
     const b = buildPiece(p.id); track(p.id, b.mats, 0);
     b.root.userData.i = i; scene.add(b.root);
     b.meshes = []; b.root.traverse((m) => { if (m.isMesh) b.meshes.push(m); });
-    return { ...b, id: p.id, shadow: true, x: 0, z: 0, s: 1, o: 1, tx: 0, tz: 0, ts: 1, to: 1, spin: -0.5, off: 0 };
+    return { ...b, id: p.id, orb: makeOrbit(0), shadow: true, x: 0, z: 0, s: 1, o: 1, tx: 0, tz: 0, ts: 1, to: 1, spin: -0.5, off: 0 };
   });
   const N = items.length;
-  let cur = 0, focus = false, drag = 0, dragV = 0, camZ = 0;
+  let cur = 0, focus = false, camZ = 0, frozen = 0;
   const camT = { y: 1.05, z: 5, ly: 0.55 }, cam = { ...camT };
   const POS = [0, 1.45, 2.55, 3.45, 4.2], DEP = [0, 0.9, 1.9, 2.8, 3.6], SC = [1.18, 0.86, 0.8, 0.76, 0.72], OP = [1, 0.9, 0.42, 0.16, 0];
   function targets() {
@@ -324,10 +387,14 @@ export function createHero(host, { onHover, onPick, onFocus }) {
       it.to = focus ? (a === 0 ? 1 : 0) : OP[a];
     });
     camZ = narrow ? 5.3 * (1.1 / (W / H)) ** 0.9 : 5;
-    Object.assign(camT, focus ? { y: 0.95, z: camZ * 0.62, ly: 0.6 } : { y: 1.05, z: camZ, ly: 0.55 });
+    Object.assign(camT, focus ? { y: 0.95, z: camZ * 0.66, ly: 0.6 } : { y: 1.05, z: camZ, ly: 0.55 });
   }
-  function select(i) { cur = (i + N) % N; drag = 0; targets(); }
-  function setFocus(f) { focus = f; drag = 0; targets(); onFocus && onFocus(f); }
+  function select(i) { items[cur].orb.resetting = true; cur = (i + N) % N; targets(); }
+  function setFocus(f) {
+    focus = f; frozen = items[cur].spin; if (!f) items[cur].orb.resetting = true;
+    el.style.touchAction = f ? 'none' : 'pan-y'; ui.classList.toggle('on', f);
+    targets(); onFocus && onFocus(f);
+  }
 
   // pointer: hover, click, drag-to-rotate in focus
   const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -343,11 +410,12 @@ export function createHero(host, { onHover, onPick, onFocus }) {
     return o ? o.userData.i : -1;
   }
   el.addEventListener('pointermove', (e) => {
-    if (down) { const dx = e.clientX - down.x; down.moved ||= Math.abs(dx) > 6; if (focus) { dragV = (e.clientX - down.lx) * 0.01; drag += dragV; } down.lx = e.clientX; return; }
+    if (down) { down.moved ||= Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6; return; }
     const i = pick(e); if (i !== hoverI) { hoverI = i; onHover && onHover(i, i === cur); }
   });
   el.addEventListener('pointerleave', () => { hoverI = -1; onHover && onHover(-1); });
-  el.addEventListener('pointerdown', (e) => { down = { x: e.clientX, lx: e.clientX, moved: false }; el.setPointerCapture(e.pointerId); });
+  el.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, moved: false }; el.setPointerCapture(e.pointerId); });
+  const ui = orbitInput(el, host, () => (focus ? items[cur].orb : null), camera, () => items[cur].root.quaternion, () => focus, 'Drag any way to turn it');
   el.addEventListener('pointerup', (e) => {
     const d = down; down = null; if (!d) return;
     const dx = e.clientX - d.x;
@@ -391,15 +459,17 @@ export function createHero(host, { onHover, onPick, onFocus }) {
       if (Math.abs(dx) > 0.02 || Math.abs(it.tz - it.z) > 0.02) moving = true;
       it.x += dx * k; it.z += (it.tz - it.z) * k; it.s += (it.ts - it.s) * k; it.o += (it.to - it.o) * k;
       const isCur = i === cur;
-      const want = isCur ? (focus ? drag : -0.35 + (reduce ? 0 : t * 0.35)) : -0.55 + Math.sin(t * 0.6 + i) * 0.12;
+      const want = isCur ? (focus ? frozen : -0.35 + (reduce ? 0 : t * 0.35)) : -0.55 + Math.sin(t * 0.6 + i) * 0.12;
       if (isCur && !focus) it.spin = want; else it.spin += (want - it.spin) * k;
       it.root.position.set(it.x, 0, it.z); it.root.scale.setScalar(it.s); it.root.rotation.y = it.spin;
+      if (orbitStep(it.orb, !!down && isCur && focus, camera, it.root.quaternion)) moving = true;
+      orbitApply(it.orb, it);
       it.root.visible = it.o > 0.01;
       setOpacity(it.mats, Math.max(0, Math.min(1, it.o)));
       const sh = it.o > 0.5; if (sh !== it.shadow) { it.shadow = sh; it.meshes.forEach((m) => { m.castShadow = sh; }); }
     });
-    if (focus && !down) { dragV *= 0.92; drag += dragV; if (Math.abs(dragV) > 0.002) moving = true; }
-    cam.y += (camT.y - cam.y) * k; cam.z += (camT.z - cam.z) * k; cam.ly += (camT.ly - cam.ly) * k;
+    const zf = focus ? items[cur].orb.zoom : 1;
+    cam.y += (camT.y - cam.y) * k; cam.z += (camT.z / zf - cam.z) * k; cam.ly += (camT.ly - cam.ly) * k;
     camera.position.set(0, cam.y, cam.z); camera.lookAt(0, cam.ly, -0.2);
     st.draw(moving);
     placeSpots();
@@ -413,7 +483,8 @@ export function createHero(host, { onHover, onPick, onFocus }) {
 export function createViewer(host) {
   const st = makeStage(host), { scene, camera } = st;
   const cache = {};
-  let cur = null, rot = -0.5, vel = 0, spin = null, scale = 1, sTarget = 1, down = null, key = '';
+  let cur = null, spin = null, scale = 1, sTarget = 1, key = '', idle = 0;
+  const orb = makeOrbit(-0.5);
   function show(id, f, sz) {
     if (cur) scene.remove(cur.root);
     if (!cache[id]) { cache[id] = buildPiece(id, 1.35); track(id, cache[id].mats, f); }
@@ -422,12 +493,16 @@ export function createViewer(host) {
     if (key !== id + f) spinNow();
     key = id + f;
   }
-  function spinNow() { if (!reduce) spin = { t0: performance.now(), from: rot }; }
+  function spinNow() { if (!reduce) spin = { t0: performance.now(), done: 0 }; }
   function setSize(sz) { sTarget = sz; }
   const el = st.renderer.domElement;
-  el.addEventListener('pointerdown', (e) => { down = { x: e.clientX }; el.setPointerCapture(e.pointerId); spin = null; });
-  el.addEventListener('pointermove', (e) => { if (!down) return; vel = (e.clientX - down.x) * 0.012; rot += vel; down.x = e.clientX; });
-  el.addEventListener('pointerup', () => { down = null; });
+  let down = 0;
+  el.style.touchAction = 'none';
+  el.addEventListener('pointerdown', (e) => { down++; el.setPointerCapture(e.pointerId); spin = null; idle = performance.now(); });
+  el.addEventListener('pointerup', () => { down = Math.max(0, down - 1); idle = performance.now(); });
+  el.addEventListener('pointercancel', () => { down = Math.max(0, down - 1); });
+  orbitInput(el, host, () => orb, camera, () => null, () => true, 'Drag any way to turn it').classList.add('on');
+  host.addEventListener('click', (e) => { if (e.target.closest('.orbit-ui')) idle = performance.now(); });
   const clock = new THREE.Clock();
   function loop() {
     requestAnimationFrame(loop);
@@ -435,21 +510,20 @@ export function createViewer(host) {
     const dt = Math.min(clock.getDelta(), 0.05);
     let moving = false;
     if (spin) {
-      const p = Math.min(1, (performance.now() - spin.t0) / 1100);
-      rot = spin.from + ease(p) * Math.PI * 2; moving = p < 0.92;
-      if (p >= 1) { spin = null; rot -= Math.PI * 2; }
-    } else if (!down) {
-      vel *= 0.94; rot += vel + (reduce ? 0 : dt * 0.25);
-      if (Math.abs(vel) > 0.03) moving = true;
-    }
+      const p = Math.min(1, (performance.now() - spin.t0) / 1100), a = ease(p) * Math.PI * 2;
+      orbitTurn(orb, a - spin.done, 0, camera); spin.done = a; moving = p < 0.92;
+      if (p >= 1) spin = null;
+    } else if (!down && !reduce && performance.now() - idle > 3500 && !orb.resetting) orbitTurn(orb, dt * 0.25, 0, camera);
+    if (orbitStep(orb, down > 0, camera)) moving = true;
+    orbitApply(orb, cur);
     scale += (sTarget - scale) * 0.12;
-    cur.root.rotation.y = rot; cur.root.scale.setScalar(scale);
-    const [W, H] = st.size(), z = 4 * Math.max(1, 1.15 / (W / H));
+    cur.root.scale.setScalar(scale);
+    const [W, H] = st.size(), z = (4 * Math.max(1, 1.15 / (W / H))) / orb.zoom;
     camera.position.set(0, 1.25, z); camera.lookAt(0, 0.58, 0);
     st.draw(moving);
   }
   loop();
-  return { show, setSize, spin: spinNow };
+  return { show, setSize, spin: spinNow, reset() { orb.resetting = true; } };
 }
 
 /* ---------- still renders (transparent PNG) of a piece in a finish, used for thumbnails ---------- */
